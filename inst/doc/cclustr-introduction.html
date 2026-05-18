@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Anhuar Duran Mendoza, Andres Montenegro Lemus, Mario Pacheco Lopez" />
+
+<meta name="date" content="2026-05-12" />
+
+<title>Consensus Clustering with Multiple Imputed Data using cclustr</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Consensus Clustering with Multiple Imputed
+Data using cclustr</h1>
+<h4 class="author">Anhuar Duran Mendoza, Andres Montenegro Lemus, Mario
+Pacheco Lopez</h4>
+<h4 class="date">2026-05-12</h4>
+
+
+
+<div id="introduction" class="section level2">
+<h2>Introduction</h2>
+<p>Missing data is a pervasive challenge in applied statistics. When
+performing cluster analysis, the standard practice of imputing a single
+dataset and then clustering ignores the uncertainty introduced by the
+imputation process, potentially leading to unstable or misleading
+cluster assignments.</p>
+<p><strong>cclustr</strong> addresses this problem by applying
+clustering algorithms across all imputed datasets and synthesizing the
+results into a single, robust consensus partition. The core idea is the
+<strong>co-assignment matrix</strong>: a symmetric matrix <span class="math inline">\(C\)</span> where each entry <span class="math inline">\(C_{ij}\)</span> represents the proportion of
+imputed datasets in which observations <span class="math inline">\(i\)</span> and <span class="math inline">\(j\)</span> were assigned to the same cluster. High
+values indicate stable, robust groupings across imputations; low values
+indicate ambiguous assignments.</p>
+<p>The main workflow of <code>cclustr</code> consists of four steps:</p>
+<ol style="list-style-type: decimal">
+<li><strong>Standardize</strong> imputed data with
+<code>as_mild_list()</code></li>
+<li><strong>Cluster</strong> each imputed dataset with
+<code>cluster_imputations()</code></li>
+<li><strong>Synthesize</strong> results into a consensus partition with
+<code>consensus_clustering()</code></li>
+<li><strong>Validate and select</strong> the optimal number of clusters
+with <code>validate_clustering()</code> and
+<code>choose_best_clustering()</code></li>
+</ol>
+<p>All four steps can also be executed in a single call using the
+convenience wrapper <code>run_mi_clustering()</code>.</p>
+<hr />
+</div>
+<div id="dataset-pima-indians-diabetes" class="section level2">
+<h2>Dataset: Pima Indians Diabetes</h2>
+<p>We use the <strong>Pima Indians Diabetes Database</strong>
+(<code>PimaIndiansDiabetes2</code>) from the <code>mlbench</code>
+package, which contains clinical measurements for 768 women of Pima
+Indian heritage. The dataset presents <strong>652 missing
+values</strong> distributed across several variables, strongly
+motivating the use of multiple imputation before clustering.</p>
+<div id="variables" class="section level3">
+<h3>Variables</h3>
+<table>
+<colgroup>
+<col width="16%" />
+<col width="12%" />
+<col width="70%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Variable</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>pregnant</code></td>
+<td>Numeric</td>
+<td>Number of times pregnant</td>
+</tr>
+<tr class="even">
+<td><code>glucose</code></td>
+<td>Numeric</td>
+<td>Plasma glucose concentration (2h oral test)</td>
+</tr>
+<tr class="odd">
+<td><code>pressure</code></td>
+<td>Numeric</td>
+<td>Diastolic blood pressure (mm Hg)</td>
+</tr>
+<tr class="even">
+<td><code>triceps</code></td>
+<td>Numeric</td>
+<td>Triceps skin fold thickness (mm)</td>
+</tr>
+<tr class="odd">
+<td><code>insulin</code></td>
+<td>Numeric</td>
+<td>2-hour serum insulin (mu U/ml)</td>
+</tr>
+<tr class="even">
+<td><code>mass</code></td>
+<td>Numeric</td>
+<td>Body mass index (kg/m²)</td>
+</tr>
+<tr class="odd">
+<td><code>pedigree</code></td>
+<td>Numeric</td>
+<td>Diabetes pedigree function</td>
+</tr>
+<tr class="even">
+<td><code>age</code></td>
+<td>Numeric</td>
+<td>Age in years</td>
+</tr>
+<tr class="odd">
+<td><code>diabetes</code></td>
+<td>Factor</td>
+<td>Diabetes test result (positive/negative)</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Note:</strong> The <code>diabetes</code> variable is excluded
+from the clustering analysis. This avoids circular reasoning and
+respects the unsupervised nature of the analysis.</p>
+</blockquote>
+</div>
+<div id="loading-the-data" class="section level3">
+<h3>Loading the data</h3>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(cclustr)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">library</span>(mice)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="cf">if</span> (<span class="sc">!</span><span class="fu">requireNamespace</span>(<span class="st">&quot;mlbench&quot;</span>, <span class="at">quietly =</span> <span class="cn">TRUE</span>)) {</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>  <span class="fu">stop</span>(<span class="st">&quot;Package &#39;mlbench&#39; is required for this vignette. &quot;</span>,</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a>       <span class="st">&quot;Install it with: install.packages(&#39;mlbench&#39;)&quot;</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>}</span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="fu">data</span>(<span class="st">&quot;PimaIndiansDiabetes2&quot;</span>, <span class="at">package =</span> <span class="st">&quot;mlbench&quot;</span>)</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="co"># Remove diabetes from the clustering dataset</span></span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>df <span class="ot">&lt;-</span> PimaIndiansDiabetes2[, <span class="sc">-</span><span class="dv">9</span>]</span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a></span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Dimensions:&quot;</span>, <span class="fu">nrow</span>(df), <span class="st">&quot;x&quot;</span>, <span class="fu">ncol</span>(df), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a><span class="co">#&gt; Dimensions: 768 x 8</span></span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Missing values per variable:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a><span class="co">#&gt; Missing values per variable:</span></span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">colSums</span>(<span class="fu">is.na</span>(df)))</span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="co">#&gt; pregnant  glucose pressure  triceps  insulin     mass pedigree      age </span></span>
+<span id="cb1-21"><a href="#cb1-21" tabindex="-1"></a><span class="co">#&gt;        0        5       35      227      374       11        0        0</span></span>
+<span id="cb1-22"><a href="#cb1-22" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Total missing values:&quot;</span>, <span class="fu">sum</span>(<span class="fu">is.na</span>(df)),</span>
+<span id="cb1-23"><a href="#cb1-23" tabindex="-1"></a>    <span class="st">&quot;(&quot;</span>, <span class="fu">round</span>(<span class="fu">mean</span>(<span class="fu">is.na</span>(df)) <span class="sc">*</span> <span class="dv">100</span>, <span class="dv">1</span>), <span class="st">&quot;%)</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb1-24"><a href="#cb1-24" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb1-25"><a href="#cb1-25" tabindex="-1"></a><span class="co">#&gt; Total missing values: 652 ( 10.6 %)</span></span></code></pre></div>
+<p>The high proportion of missing values — particularly in
+<code>insulin</code> (48.7%) and <code>triceps</code> (29.6%) — makes
+this dataset a compelling real-world case study for multiple-imputation
+clustering.</p>
+<hr />
+</div>
+</div>
+<div id="step-1-multiple-imputation-with-mice" class="section level2">
+<h2>Step 1: Multiple Imputation with mice</h2>
+<p>We generate 20 imputed datasets using <code>mice</code> with
+predictive mean matching (<code>pmm</code>). The
+<code>as_mild_list()</code> function from <code>cclustr</code> then
+converts the <code>mids</code> object into a standardized named list of
+completed data frames.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a></span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>imp <span class="ot">&lt;-</span> <span class="fu">mice</span>(df, <span class="at">m =</span> <span class="dv">20</span>, <span class="at">maxit =</span> <span class="dv">20</span>, <span class="at">method =</span> <span class="st">&quot;pmm&quot;</span>, <span class="at">printFlag =</span> <span class="cn">FALSE</span>, <span class="at">seed =</span> <span class="dv">202604</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a><span class="co"># Convert to cclustr standard format</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>mi_pima <span class="ot">&lt;-</span> <span class="fu">as_mild_list</span>(imp)</span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Number of imputed datasets :&quot;</span>, <span class="fu">length</span>(mi_pima), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a><span class="co">#&gt; Number of imputed datasets : 20</span></span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Dimensions of each dataset :&quot;</span>, <span class="fu">nrow</span>(mi_pima[[<span class="dv">1</span>]]),</span>
+<span id="cb2-10"><a href="#cb2-10" tabindex="-1"></a>    <span class="st">&quot;x&quot;</span>, <span class="fu">ncol</span>(mi_pima[[<span class="dv">1</span>]]), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb2-11"><a href="#cb2-11" tabindex="-1"></a><span class="co">#&gt; Dimensions of each dataset : 768 x 8</span></span>
+<span id="cb2-12"><a href="#cb2-12" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Any missing values remaining:&quot;</span>, <span class="fu">any</span>(<span class="fu">sapply</span>(mi_pima, anyNA)), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb2-13"><a href="#cb2-13" tabindex="-1"></a><span class="co">#&gt; Any missing values remaining: FALSE</span></span></code></pre></div>
+<p><code>as_mild_list()</code> performs strict consistency checks across
+all imputed datasets, ensuring identical dimensions, column names, and
+the absence of <code>NA</code>, <code>NaN</code>, <code>Inf</code>, or
+constant-valued columns.</p>
+<hr />
+</div>
+<div id="step-2-clustering-each-imputed-dataset" class="section level2">
+<h2>Step 2: Clustering Each Imputed Dataset</h2>
+<p>Since all clustering variables are numeric, we use <strong>k-means
+clustering</strong> and <code>scale_data = &quot;global&quot;</code>. The global
+scaling option computes the pooled mean and standard deviation across
+all imputations without stacking them in memory, ensuring that distances
+are on the same scale across all imputed datasets — a key requirement
+for a meaningful co-assignment matrix.</p>
+<p>We evaluate <span class="math inline">\(k = 2, 3, 4\)</span> clusters
+simultaneously.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">202604</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>partitions <span class="ot">&lt;-</span> <span class="fu">cluster_imputations</span>(</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="at">imp_list   =</span> mi_pima,</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  <span class="at">method     =</span> <span class="st">&quot;kmeans&quot;</span>,</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  <span class="at">k          =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">4</span>,</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>  <span class="at">scale_data =</span> <span class="st">&quot;global&quot;</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>)</span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Available k values:&quot;</span>, <span class="fu">names</span>(partitions), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt; Available k values: k2 k3 k4</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Number of partitions per k:&quot;</span>, <span class="fu">length</span>(partitions<span class="sc">$</span>k2), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; Number of partitions per k: 20</span></span></code></pre></div>
+<p>The result is a named list of lists: one element per <span class="math inline">\(k\)</span> value (<code>k2</code>,
+<code>k3</code>, <code>k4</code>), each containing one integer vector of
+cluster assignments per imputed dataset.</p>
+<hr />
+</div>
+<div id="step-3-consensus-clustering" class="section level2">
+<h2>Step 3: Consensus Clustering</h2>
+<p><code>consensus_clustering()</code> builds the <strong>co-assignment
+matrix</strong> <span class="math inline">\(C\)</span> and derives a
+final partition from it. This process involves <strong>two conceptually
+distinct steps</strong>:</p>
+<ol style="list-style-type: decimal">
+<li><strong>How the co-assignment matrix is constructed</strong>
+(<code>consensus_method</code>)</li>
+<li><strong>How the final clusters are extracted</strong>
+(<code>cluster_method</code>)</li>
+</ol>
+<div id="the-consensus_method-parameter" class="section level3">
+<h3>The <code>consensus_method</code> parameter</h3>
+<p>The <code>consensus_method</code> argument controls <strong>how each
+partition contributes to the co-assignment matrix</strong> <span class="math inline">\(C\)</span>.</p>
+<table>
+<colgroup>
+<col width="60%" />
+<col width="40%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>&quot;classic&quot;</code></td>
+<td>Unweighted co-assignment. All partitions contribute equally to <span class="math inline">\(C\)</span>. This is the standard approach in
+consensus clustering literature.</td>
+</tr>
+<tr class="even">
+<td><code>&quot;weighted_ari&quot;</code></td>
+<td>Partitions are weighted according to their
+<strong>centrality</strong> within the ensemble, measured by their mean
+Adjusted Rand Index (ARI) against all other partitions. More consistent
+partitions have greater influence on <span class="math inline">\(C\)</span>. Requires the <code>mclust</code>
+package.</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="the-cluster_method-parameter" class="section level3">
+<h3>The <code>cluster_method</code> parameter</h3>
+<p>The <code>cluster_method</code> argument controls the
+<strong>agglomeration method</strong> used in this second-stage
+hierarchical clustering step. It is important to distinguish it from the
+<code>method</code> argument in <code>cluster_imputations()</code>:</p>
+<ul>
+<li><code>method</code> (in <code>cluster_imputations</code>): the
+algorithm used to cluster each imputed dataset (e.g.,
+<code>&quot;kmeans&quot;</code>, <code>&quot;ward.D2&quot;</code>, <code>&quot;pam&quot;</code>).</li>
+<li><code>cluster_method</code> (in <code>consensus_clustering</code>):
+the linkage criterion used to hierarchically cluster the
+<strong>co-assignment dissimilarity</strong> <span class="math inline">\(1 - C\)</span> in order to derive the final
+consensus partition.</li>
+</ul>
+<p>The available options for <code>cluster_method</code> are the
+standard agglomeration methods from <code>stats::hclust()</code>:</p>
+<table>
+<colgroup>
+<col width="17%" />
+<col width="82%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Method</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>&quot;ward.D2&quot;</code></td>
+<td>(default) Minimizes total within-cluster variance. Tends to produce
+compact, roughly equal-sized clusters. Recommended for most cases.</td>
+</tr>
+<tr class="even">
+<td><code>&quot;ward.D&quot;</code></td>
+<td>Earlier Ward formulation; similar behavior to <code>&quot;ward.D2&quot;</code>
+but uses unsquared distances internally.</td>
+</tr>
+<tr class="odd">
+<td><code>&quot;complete&quot;</code></td>
+<td>Maximum linkage. Tends to produce compact clusters of similar
+diameter.</td>
+</tr>
+<tr class="even">
+<td><code>&quot;average&quot;</code></td>
+<td>UPGMA. Compromise between single and complete; less sensitive to
+outliers than complete linkage.</td>
+</tr>
+<tr class="odd">
+<td><code>&quot;single&quot;</code></td>
+<td>Minimum linkage. Sensitive to chaining effects; not recommended for
+consensus matrices.</td>
+</tr>
+<tr class="even">
+<td><code>&quot;centroid&quot;</code></td>
+<td>Uses the centroid of each cluster. Can produce inversions in the
+dendrogram.</td>
+</tr>
+<tr class="odd">
+<td><code>&quot;median&quot;</code></td>
+<td>Weighted centroid. Also susceptible to inversions.</td>
+</tr>
+<tr class="even">
+<td><code>&quot;mcquitty&quot;</code></td>
+<td>WPGMA. Similar to average but uses equal weighting.</td>
+</tr>
+</tbody>
+</table>
+<p>For consensus matrices, <code>&quot;ward.D2&quot;</code> and
+<code>&quot;complete&quot;</code> are generally the most appropriate choices, as
+they favor compact, well-separated groups that match the block-diagonal
+structure of a stable co-assignment matrix.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>consensus_results <span class="ot">&lt;-</span> <span class="fu">consensus_clustering</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>  <span class="at">partitions     =</span> partitions,</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="at">cluster_method =</span> <span class="st">&quot;ward.D2&quot;</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="at">consensus_method =</span> <span class="st">&quot;classic&quot;</span></span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>)</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Consensus solutions available:&quot;</span>, <span class="fu">names</span>(consensus_results), <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a><span class="co">#&gt; Consensus solutions available: k2 k3 k4</span></span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="step-4-validation-and-optimal-k-selection" class="section level2">
+<h2>Step 4: Validation and Optimal k Selection</h2>
+<p><code>validate_clustering()</code> computes a comprehensive set of
+internal and stability metrics for each candidate <span class="math inline">\(k\)</span>. All metrics are computed on the
+consensus dissimilarity <span class="math inline">\(1 - C\)</span>,
+making them robust to any data type.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>val_table <span class="ot">&lt;-</span> <span class="fu">validate_clustering</span>(</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  <span class="at">partitions        =</span> partitions,</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  <span class="at">consensus_results =</span> consensus_results</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>)</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a><span class="fu">print</span>(val_table)</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a><span class="co">#&gt;   k       pac silhouette_mean ari_mean_between_imputations ari_consensus_mean</span></span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a><span class="co">#&gt; 1 2 0.2156841       0.8687290                    0.7867553          0.8138855</span></span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="co">#&gt; 2 3 0.2421807       0.8036448                    0.7318288          0.7933822</span></span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a><span class="co">#&gt; 3 4 0.2294383       0.7635850                    0.7117037          0.7807573</span></span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a><span class="co">#&gt;   calinski_harabasz_mean davies_bouldin_mean dunn_index</span></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co">#&gt; 1               7596.212           0.1053665  0.1176471</span></span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a><span class="co">#&gt; 2               3520.778           0.2050010  0.1000000</span></span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a><span class="co">#&gt; 3               2090.054           0.2125424  0.1052632</span></span></code></pre></div>
+<div id="metric-reference" class="section level3">
+<h3>Metric Reference</h3>
+<table>
+<colgroup>
+<col width="35%" />
+<col width="13%" />
+<col width="51%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Metric</th>
+<th>Better when</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>pac</code></td>
+<td>Lower ↓</td>
+<td>Proportion of Ambiguous Clusterings</td>
+</tr>
+<tr class="even">
+<td><code>silhouette_mean</code></td>
+<td>Higher ↑</td>
+<td>Mean silhouette width</td>
+</tr>
+<tr class="odd">
+<td><code>ari_mean_between_imputations</code></td>
+<td>Higher ↑</td>
+<td>Stability across imputed datasets</td>
+</tr>
+<tr class="even">
+<td><code>ari_consensus_mean</code></td>
+<td>Higher ↑</td>
+<td>Agreement between consensus and each partition</td>
+</tr>
+<tr class="odd">
+<td><code>calinski_harabasz_mean</code></td>
+<td>Higher ↑</td>
+<td>Cluster compactness and separation</td>
+</tr>
+<tr class="even">
+<td><code>davies_bouldin_mean</code></td>
+<td>Lower ↓</td>
+<td>Average cluster similarity</td>
+</tr>
+<tr class="odd">
+<td><code>dunn_index</code></td>
+<td>Higher ↑</td>
+<td>Min inter-cluster / max intra-cluster distance</td>
+</tr>
+</tbody>
+</table>
+<p><code>choose_best_clustering()</code> aggregates all metrics using
+<strong>weighted rank aggregation</strong>: each metric is independently
+ranked and combined into a single score. The <span class="math inline">\(k\)</span> with the lowest weighted rank score is
+selected as optimal.</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>best <span class="ot">&lt;-</span> <span class="fu">choose_best_clustering</span>(</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>  <span class="at">validation_table  =</span> val_table,</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="at">consensus_results =</span> consensus_results,</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  <span class="at">prefer_stability  =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>  <span class="at">tie_breaker       =</span> <span class="st">&quot;silhouette&quot;</span></span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>)</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Optimal k selected:&quot;</span>, best<span class="sc">$</span>best_k, <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a><span class="co">#&gt; Optimal k selected: 2</span></span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Consensus cluster sizes:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a><span class="co">#&gt; Consensus cluster sizes:</span></span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">table</span>(best<span class="sc">$</span>best_consensus))</span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a><span class="co">#&gt;   1   2 </span></span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a><span class="co">#&gt; 349 419</span></span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Weighted rank scores:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a><span class="co">#&gt; Weighted rank scores:</span></span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a><span class="fu">print</span>(best<span class="sc">$</span>scores_table[, <span class="fu">c</span>(<span class="st">&quot;k&quot;</span>, <span class="st">&quot;pac&quot;</span>, <span class="st">&quot;silhouette_mean&quot;</span>,</span>
+<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a>                             <span class="st">&quot;ari_mean_between_imputations&quot;</span>, <span class="st">&quot;score&quot;</span>)])</span>
+<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a><span class="co">#&gt;   k       pac silhouette_mean ari_mean_between_imputations    score</span></span>
+<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a><span class="co">#&gt; 1 2 0.2156841       0.8687290                    0.7867553 1.000000</span></span>
+<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a><span class="co">#&gt; 2 3 0.2421807       0.8036448                    0.7318288 2.285714</span></span>
+<span id="cb6-25"><a href="#cb6-25" tabindex="-1"></a><span class="co">#&gt; 3 4 0.2294383       0.7635850                    0.7117037 2.714286</span></span></code></pre></div>
+</div>
+<div id="plotting-validation-metrics" class="section level3">
+<h3>Plotting Validation Metrics</h3>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">plot_validation_metrics</span>(best)</span></code></pre></div>
+<div class="float">
+<img role="img" aria-label="Validation metrics across k = 2, 3, 4. The optimal value per metric is highlighted in red." src="data:image/png;base64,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" alt="Validation metrics across k = 2, 3, 4. The optimal value per metric is highlighted in red." />
+<div class="figcaption">Validation metrics across k = 2, 3, 4. The
+optimal value per metric is highlighted in red.</div>
+</div>
+<hr />
+</div>
+</div>
+<div id="visualizing-the-consensus-solution" class="section level2">
+<h2>Visualizing the Consensus Solution</h2>
+<p>All visualizations are based on the <strong>optimal k</strong>
+selected in the previous step, accessed through
+<code>best$best_consensus_result</code>.</p>
+<div id="co-assignment-matrix" class="section level3">
+<h3>Co-assignment Matrix</h3>
+<p>A well-defined consensus solution produces a <strong>block-diagonal
+pattern</strong>: bright blocks along the diagonal indicate observations
+consistently assigned to the same cluster across all imputed datasets,
+while dark off-diagonal regions indicate observations rarely grouped
+together.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="fu">plot_consensus_matrix</span>(</span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>  <span class="at">consensus_result =</span> best,</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  <span class="at">reorder          =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>  <span class="at">viridis_option   =</span> <span class="st">&quot;D&quot;</span>,</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>  <span class="at">show_labels =</span> <span class="cn">FALSE</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>)</span></code></pre></div>
+<div class="float">
+<img role="img" aria-label="Co-assignment matrix for the optimal k. A clear block-diagonal structure indicates a stable consensus." src="data:image/png;base64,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" alt="Co-assignment matrix for the optimal k. A clear block-diagonal structure indicates a stable consensus." />
+<div class="figcaption">Co-assignment matrix for the optimal k. A clear
+block-diagonal structure indicates a stable consensus.</div>
+</div>
+</div>
+<div id="consensus-dendrogram" class="section level3">
+<h3>Consensus Dendrogram</h3>
+<p>The dendrogram is built from the hierarchical clustering of the
+consensus dissimilarity <span class="math inline">\(1 - C\)</span>.
+Colored rectangles highlight the groups obtained by cutting the tree at
+the optimal <span class="math inline">\(k\)</span>.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="fu">plot_consensus_dendrogram</span>(</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>  <span class="at">consensus_result =</span> best,</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a>  <span class="at">rect             =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a>  <span class="at">labels           =</span> <span class="cn">FALSE</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>)</span></code></pre></div>
+<div class="float">
+<img role="img" aria-label="Consensus dendrogram for the optimal k, derived from the dissimilarity matrix 1 - C." src="data:image/png;base64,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" alt="Consensus dendrogram for the optimal k, derived from the dissimilarity matrix 1 - C." />
+<div class="figcaption">Consensus dendrogram for the optimal k, derived
+from the dissimilarity matrix 1 - C.</div>
+</div>
+<hr />
+</div>
+</div>
+<div id="interpreting-the-final-clusters" class="section level2">
+<h2>Interpreting the Final Clusters</h2>
+<p>We attach the consensus labels to the first imputed dataset for a
+descriptive summary of each cluster’s clinical profile.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>pima_clustered          <span class="ot">&lt;-</span> mi_pima[[<span class="dv">1</span>]]</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>pima_clustered<span class="sc">$</span>cluster  <span class="ot">&lt;-</span> <span class="fu">factor</span>(best<span class="sc">$</span>best_consensus)</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="co"># Mean values per cluster</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>num_vars <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;pregnant&quot;</span>, <span class="st">&quot;glucose&quot;</span>, <span class="st">&quot;pressure&quot;</span>,</span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>              <span class="st">&quot;triceps&quot;</span>, <span class="st">&quot;insulin&quot;</span>, <span class="st">&quot;mass&quot;</span>, <span class="st">&quot;pedigree&quot;</span>, <span class="st">&quot;age&quot;</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a></span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Mean clinical values by cluster:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a><span class="co">#&gt; Mean clinical values by cluster:</span></span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a><span class="fu">print</span>(</span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>  <span class="fu">aggregate</span>(</span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a>    pima_clustered[, num_vars],</span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a>    <span class="at">by  =</span> <span class="fu">list</span>(<span class="at">Cluster =</span> pima_clustered<span class="sc">$</span>cluster),</span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a>    <span class="at">FUN =</span> <span class="cf">function</span>(x) <span class="fu">round</span>(<span class="fu">mean</span>(x, <span class="at">na.rm =</span> <span class="cn">TRUE</span>), <span class="dv">2</span>)</span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a>  )</span>
+<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a>)</span>
+<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a><span class="co">#&gt;   Cluster pregnant glucose pressure triceps insulin  mass pedigree   age</span></span>
+<span id="cb10-18"><a href="#cb10-18" tabindex="-1"></a><span class="co">#&gt; 1       1     5.42  139.72    78.48   33.87  204.56 36.02     0.52 40.36</span></span>
+<span id="cb10-19"><a href="#cb10-19" tabindex="-1"></a><span class="co">#&gt; 2       2     2.53  106.51    66.96   24.51  111.37 29.56     0.43 27.32</span></span></code></pre></div>
+<div id="key-variables-by-cluster" class="section level3">
+<h3>Key Variables by Cluster</h3>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>), <span class="at">mar =</span> <span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">4</span>, <span class="dv">3</span>, <span class="dv">1</span>))</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a><span class="fu">boxplot</span>(</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>  glucose <span class="sc">~</span> cluster,</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>  <span class="at">data =</span> pima_clustered,</span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;Plasma Glucose by Cluster&quot;</span>,</span>
+<span id="cb11-7"><a href="#cb11-7" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="st">&quot;Cluster&quot;</span>,</span>
+<span id="cb11-8"><a href="#cb11-8" tabindex="-1"></a>  <span class="at">ylab =</span> <span class="st">&quot;Glucose (mg/dl)&quot;</span>,</span>
+<span id="cb11-9"><a href="#cb11-9" tabindex="-1"></a>  <span class="at">col  =</span> <span class="fu">c</span>(<span class="st">&quot;#4E79A7&quot;</span>, <span class="st">&quot;#F28E2B&quot;</span>, <span class="st">&quot;#E15759&quot;</span>)</span>
+<span id="cb11-10"><a href="#cb11-10" tabindex="-1"></a>)</span>
+<span id="cb11-11"><a href="#cb11-11" tabindex="-1"></a></span>
+<span id="cb11-12"><a href="#cb11-12" tabindex="-1"></a><span class="fu">boxplot</span>(</span>
+<span id="cb11-13"><a href="#cb11-13" tabindex="-1"></a>  mass <span class="sc">~</span> cluster,</span>
+<span id="cb11-14"><a href="#cb11-14" tabindex="-1"></a>  <span class="at">data =</span> pima_clustered,</span>
+<span id="cb11-15"><a href="#cb11-15" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;Body Mass Index by Cluster&quot;</span>,</span>
+<span id="cb11-16"><a href="#cb11-16" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="st">&quot;Cluster&quot;</span>,</span>
+<span id="cb11-17"><a href="#cb11-17" tabindex="-1"></a>  <span class="at">ylab =</span> <span class="st">&quot;BMI (kg/m²)&quot;</span>,</span>
+<span id="cb11-18"><a href="#cb11-18" tabindex="-1"></a>  <span class="at">col  =</span> <span class="fu">c</span>(<span class="st">&quot;#4E79A7&quot;</span>, <span class="st">&quot;#F28E2B&quot;</span>, <span class="st">&quot;#E15759&quot;</span>)</span>
+<span id="cb11-19"><a href="#cb11-19" tabindex="-1"></a>)</span>
+<span id="cb11-20"><a href="#cb11-20" tabindex="-1"></a></span>
+<span id="cb11-21"><a href="#cb11-21" tabindex="-1"></a><span class="fu">boxplot</span>(</span>
+<span id="cb11-22"><a href="#cb11-22" tabindex="-1"></a>  insulin <span class="sc">~</span> cluster,</span>
+<span id="cb11-23"><a href="#cb11-23" tabindex="-1"></a>  <span class="at">data =</span> pima_clustered,</span>
+<span id="cb11-24"><a href="#cb11-24" tabindex="-1"></a>  <span class="at">main =</span> <span class="st">&quot;Insulin&quot;</span>,</span>
+<span id="cb11-25"><a href="#cb11-25" tabindex="-1"></a>  <span class="at">xlab =</span> <span class="st">&quot;Cluster&quot;</span>,</span>
+<span id="cb11-26"><a href="#cb11-26" tabindex="-1"></a>  <span class="at">ylab =</span> <span class="st">&quot;Insulin (mu U/ml)&quot;</span>,</span>
+<span id="cb11-27"><a href="#cb11-27" tabindex="-1"></a>  <span class="at">col  =</span> <span class="fu">c</span>(<span class="st">&quot;#4E79A7&quot;</span>, <span class="st">&quot;#F28E2B&quot;</span>, <span class="st">&quot;#E15759&quot;</span>)</span>
+<span id="cb11-28"><a href="#cb11-28" tabindex="-1"></a>)</span></code></pre></div>
+<div class="float">
+<img role="img" aria-label="Distribution of glucose and BMI by consensus cluster." src="data:image/png;base64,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" alt="Distribution of glucose and BMI by consensus cluster." />
+<div class="figcaption">Distribution of glucose and BMI by consensus
+cluster.</div>
+</div>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>))</span></code></pre></div>
+<hr />
+</div>
+</div>
+<div id="complete-pipeline-with-run_mi_clustering" class="section level2">
+<h2>Complete Pipeline with run_mi_clustering()</h2>
+<p>All previous steps can be executed in a single call using
+<code>run_mi_clustering()</code>. This is the recommended approach for
+most users.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">202604</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>result <span class="ot">&lt;-</span> <span class="fu">run_mi_clustering</span>(</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>  <span class="at">data             =</span> imp,</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>  <span class="at">method           =</span> <span class="st">&quot;kmeans&quot;</span>,</span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>  <span class="at">k                =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">4</span>,</span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a>  <span class="at">scale_data       =</span> <span class="st">&quot;global&quot;</span>,</span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a>  <span class="at">consensus_method =</span> <span class="st">&quot;classic&quot;</span>,</span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a>  <span class="at">prefer_stability =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a>  <span class="at">tie_breaker      =</span> <span class="st">&quot;silhouette&quot;</span></span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a>)</span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a></span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Best k selected:&quot;</span>, result<span class="sc">$</span>best_k, <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb13-14"><a href="#cb13-14" tabindex="-1"></a><span class="co">#&gt; Best k selected: 2</span></span>
+<span id="cb13-15"><a href="#cb13-15" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Cluster sizes:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb13-16"><a href="#cb13-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-17"><a href="#cb13-17" tabindex="-1"></a><span class="co">#&gt; Cluster sizes:</span></span>
+<span id="cb13-18"><a href="#cb13-18" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">table</span>(result<span class="sc">$</span>best_consensus))</span>
+<span id="cb13-19"><a href="#cb13-19" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb13-20"><a href="#cb13-20" tabindex="-1"></a><span class="co">#&gt;   1   2 </span></span>
+<span id="cb13-21"><a href="#cb13-21" tabindex="-1"></a><span class="co">#&gt; 349 419</span></span></code></pre></div>
+<hr />
+</div>
+<div id="advanced-ari-weighted-consensus" class="section level2">
+<h2>Advanced: ARI-Weighted Consensus</h2>
+<p>By default all imputed partitions contribute equally to the
+co-assignment matrix (<code>consensus_method = &quot;classic&quot;</code>). When
+partitions vary in quality,
+<code>consensus_method = &quot;weighted_ari&quot;</code> weights each partition by
+its mean Adjusted Rand Index (ARI) against all others — so more
+consistent partitions contribute more to the final consensus.</p>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">202604</span>)</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a>result_w <span class="ot">&lt;-</span> <span class="fu">run_mi_clustering</span>(</span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>  <span class="at">data             =</span> imp,</span>
+<span id="cb14-5"><a href="#cb14-5" tabindex="-1"></a>  <span class="at">method           =</span> <span class="st">&quot;kmeans&quot;</span>,</span>
+<span id="cb14-6"><a href="#cb14-6" tabindex="-1"></a>  <span class="at">k                =</span> <span class="dv">2</span><span class="sc">:</span><span class="dv">4</span>,</span>
+<span id="cb14-7"><a href="#cb14-7" tabindex="-1"></a>  <span class="at">scale_data       =</span> <span class="st">&quot;global&quot;</span>,</span>
+<span id="cb14-8"><a href="#cb14-8" tabindex="-1"></a>  <span class="at">consensus_method =</span> <span class="st">&quot;weighted_ari&quot;</span>,</span>
+<span id="cb14-9"><a href="#cb14-9" tabindex="-1"></a>  <span class="at">prefer_stability =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb14-10"><a href="#cb14-10" tabindex="-1"></a>  <span class="at">tie_breaker      =</span> <span class="st">&quot;silhouette&quot;</span></span>
+<span id="cb14-11"><a href="#cb14-11" tabindex="-1"></a>)</span>
+<span id="cb14-12"><a href="#cb14-12" tabindex="-1"></a></span>
+<span id="cb14-13"><a href="#cb14-13" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;Best k (ARI-weighted consensus):&quot;</span>, result_w<span class="sc">$</span>best_k, <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb14-14"><a href="#cb14-14" tabindex="-1"></a><span class="co">#&gt; Best k (ARI-weighted consensus): 2</span></span>
+<span id="cb14-15"><a href="#cb14-15" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">table</span>(result_w<span class="sc">$</span>best_consensus))</span>
+<span id="cb14-16"><a href="#cb14-16" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb14-17"><a href="#cb14-17" tabindex="-1"></a><span class="co">#&gt;   1   2 </span></span>
+<span id="cb14-18"><a href="#cb14-18" tabindex="-1"></a><span class="co">#&gt; 348 420</span></span></code></pre></div>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
