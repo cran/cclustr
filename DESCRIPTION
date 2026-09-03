@@ -1,6 +1,6 @@
 Package: cclustr
 Title: Consensus Clustering Methods for Multiple Imputed Data
-Version: 0.1.1
+Version: 0.1.2
 Authors@R: c(
     person("Anhuar", "Duran Mendoza", email = "asteyduran15@gmail.com", role = "aut"),
     person("Andres", "Montenegro Lemus", email = "andresfemole@gmail.com", role = c("aut", "cre")),
@@ -28,18 +28,18 @@ BugReports: https://github.com/andrews06ml/cclustr/issues
 Depends: R (>= 4.0)
 Imports: cluster, e1071, fpc, graphics, stats, viridisLite, klaR,
         clustMixType, proxy, mclust
-Suggests: knitr, mice, mlbench, rmarkdown, spelling, testthat (>=
-        3.0.0), utils
+Suggests: knitr, mice, mlbench (>= 2.1-11), rmarkdown, spelling,
+        testthat (>= 3.0.0), utils
 Encoding: UTF-8
 Language: en-US
 VignetteBuilder: knitr
 Config/roxygen2/version: 8.0.0
 Config/testthat/edition: 3
 NeedsCompilation: no
-Packaged: 2026-05-13 01:54:56 UTC; andre
+Packaged: 2026-09-03 01:00:06 UTC; andre
 Author: Anhuar Duran Mendoza [aut],
   Andres Montenegro Lemus [aut, cre],
   Mario Pacheco Lopez [aut]
 Maintainer: Andres Montenegro Lemus <andresfemole@gmail.com>
 Repository: CRAN
-Date/Publication: 2026-05-18 18:20:07 UTC
+Date/Publication: 2026-09-03 02:20:02 UTC

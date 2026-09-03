@@ -12,15 +12,16 @@ knitr::opts_chunk$set(
 library(cclustr)
 library(mice)
 
-if (!requireNamespace("mlbench", quietly = TRUE)) {
-  stop("Package 'mlbench' is required for this vignette. ",
+if (!requireNamespace("mlbench", quietly = TRUE) ||
+    packageVersion("mlbench") < "2.1-11") {
+  stop("Package 'mlbench' (>= 2.1-11) is required for this vignette. ",
        "Install it with: install.packages('mlbench')")
 }
 
-data("PimaIndiansDiabetes2", package = "mlbench")
+data("SynthDiabetes2", package = "mlbench")
 
 # Remove diabetes from the clustering dataset
-df <- PimaIndiansDiabetes2[, -9]
+df <- SynthDiabetes2[, -9]
 
 cat("Dimensions:", nrow(df), "x", ncol(df), "\n")
 cat("\nMissing values per variable:\n")
@@ -33,17 +34,17 @@ cat("\nTotal missing values:", sum(is.na(df)),
 imp <- mice(df, m = 20, maxit = 20, method = "pmm", printFlag = FALSE, seed = 202604)
 
 # Convert to cclustr standard format
-mi_pima <- as_mild_list(imp)
+mi_synth <- as_mild_list(imp)
 
-cat("Number of imputed datasets :", length(mi_pima), "\n")
-cat("Dimensions of each dataset :", nrow(mi_pima[[1]]),
-    "x", ncol(mi_pima[[1]]), "\n")
-cat("Any missing values remaining:", any(sapply(mi_pima, anyNA)), "\n")
+cat("Number of imputed datasets :", length(mi_synth), "\n")
+cat("Dimensions of each dataset :", nrow(mi_synth[[1]]),
+    "x", ncol(mi_synth[[1]]), "\n")
+cat("Any missing values remaining:", any(sapply(mi_synth, anyNA)), "\n")
 
 ## ----clustering---------------------------------------------------------------
 set.seed(202604)
 partitions <- cluster_imputations(
-  imp_list   = mi_pima,
+  imp_list   = mi_synth,
   method     = "kmeans",
   k          = 2:4,
   scale_data = "global"
@@ -103,8 +104,8 @@ plot_consensus_dendrogram(
 )
 
 ## ----cluster-summary----------------------------------------------------------
-pima_clustered          <- mi_pima[[1]]
-pima_clustered$cluster  <- factor(best$best_consensus)
+synth_clustered          <- mi_synth[[1]]
+synth_clustered$cluster  <- factor(best$best_consensus)
 
 # Mean values per cluster
 num_vars <- c("pregnant", "glucose", "pressure",
@@ -113,8 +114,8 @@ num_vars <- c("pregnant", "glucose", "pressure",
 cat("Mean clinical values by cluster:\n")
 print(
   aggregate(
-    pima_clustered[, num_vars],
-    by  = list(Cluster = pima_clustered$cluster),
+    synth_clustered[, num_vars],
+    by  = list(Cluster = synth_clustered$cluster),
     FUN = function(x) round(mean(x, na.rm = TRUE), 2)
   )
 )
@@ -124,7 +125,7 @@ par(mfrow = c(1, 3), mar = c(4, 4, 3, 1))
 
 boxplot(
   glucose ~ cluster,
-  data = pima_clustered,
+  data = synth_clustered,
   main = "Plasma Glucose by Cluster",
   xlab = "Cluster",
   ylab = "Glucose (mg/dl)",
@@ -133,7 +134,7 @@ boxplot(
 
 boxplot(
   mass ~ cluster,
-  data = pima_clustered,
+  data = synth_clustered,
   main = "Body Mass Index by Cluster",
   xlab = "Cluster",
   ylab = "BMI (kg/m²)",
@@ -142,7 +143,7 @@ boxplot(
 
 boxplot(
   insulin ~ cluster,
-  data = pima_clustered,
+  data = synth_clustered,
   main = "Insulin",
   xlab = "Cluster",
   ylab = "Insulin (mu U/ml)",
